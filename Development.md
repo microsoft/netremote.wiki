@@ -1,0 +1,357 @@
+# NetRemote Development
+
+The project is structured to allow primary development on both Linux and Windows. Hence, [CMake](https://cmake.org/) is used as the build system generator. The source tree is organized into OS-dependent and OS-indepdenent sub-trees. See the [project structure and composition](#project-structure-and-composition) section below for complete details.
+
+Project dependencies are managed by [vcpkg](https://vcpkg.io/) using manifest mode and listed in the project vcpkg manifest file [vcpkg.json](https://github.com/microsoft/netremote/blob/develop/vcpkg.json). ALl dependencies must be resolved using vcpkg such that the project can be (easily) used in the Windows build system.
+
+## Project Data Structure Layering Conventions
+
+TODO
+
+## Project Structure and Composition
+
+TODO
+
+* code in the `common` tree should contain primary logic collected into static libraries
+  * most functionality should go here
+* os-specific code provides final-link targets such as binaries (`*.exe`) and/or shared object libraries (`*.so`, `*.dll`) which link the static libraries produced by the `common` tree.
+
+A CMake target naming convention is used where the common/shared static library is named with the component name, and the corresponding OS-specific targets are named with the component name suffixed with the OS name, seaprated by a dash. Eg.
+
+```bash
+CMake target name = <component-name>-<os-name>
+```
+
+For example, for the component that produces the gRPC server executable, the following CMake targets are defined:
+
+| Target Name              | Target Type       | Source Location                                                                                                                               |
+| :----------------------- | :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| netremote-server         | static library    | [src/common/server](https://github.com/microsoft/netremote/blob/c5e565b52e1195854c6edfe1222bc9769d147bbb/src/common/server/CMakeLists.txt#L2) |
+| netremote-server-linux   | executable        | [src/common/linux](https://github.com/microsoft/netremote/blob/c5e565b52e1195854c6edfe1222bc9769d147bbb/src/linux/server/CMakeLists.txt#L2)   |
+| netremote-server-windows | executable        | [src/windows/server](https://github.com/microsoft/netremote/blob/develop/src/windows/server/CMakeLists.txt#L2)                                |
+
+### `root`
+
+| Directory     | Purpose              | Contents                                               |
+| :---------    | :--------------------| :----------------------------------------------------- |
+| .devcontainer | Build Infrastructure | Development container collateral                       |
+| .docker       | Build Infrastructure | Docker-based development resources                     |
+| .github       | Build Infrastructure | GitHub resources (actions, templates, workflows)       |
+| cmake         | Build Infrastructure | Custom CMake build scripts                             |
+| doc           | Documentation        | Documentation and resources                            |
+| packaging     | Packaging            | Packaging scripts and tooling (eg. `.deb` creation)    |
+| protocol      | API, Protocol        | API definitions and client bindings                    |  
+| src           | Source Code          | Source sub-directories                                 |
+| tests         | Source Code          | Source code for tests                                  |
+| vcpkg         | Source Code          | git sub-module for vcpkg dependency management         |
+
+### Source Code Structure and Composition (`src`)
+
+| Directory  | | Contents                             |
+| :--------- | :------------------------------------- |
+| common     | Source that is common to all platforms |
+| linux      | Source that is specific to Linux       |
+| windows    | Source that is specific to Windows     |
+
+#### `common`
+
+The components in this tree typically define the majority of the core logic needed to implement the component. Thus they are commonly built as static library targets via CMake [`add_library(<name> STATIC)`](https://cmake.org/cmake/help/latest/command/add_library.html#normal-libraries) and then linked into their corresponding component in the OS-dependedent trees.
+
+For example, the [`server`](https://github.com/microsoft/netremote/blob/develop/src/common/server/CMakeLists.txt) component here defines a static library target `netremote-server` which is then listed as a link library via CMake [`target_link_libraries`](https://cmake.org/cmake/help/latest/command/target_link_libraries.html) of its corresponding Linux component which defines the executable target via CMake [`add_executable()`](https://cmake.org/cmake/help/latest/command/add_executable.html) under [`src/linux/server`](https://github.com/microsoft/netremote/blob/develop/src/linux/server/CMakeLists.txt).
+
+| Directory  | Contents                                                  |
+| :--------- | :-------------------------------------------------------- |
+| client     | Client/consumer related code.                             |
+| dotnet     | Microsoft .NET projects, mostly for non-C++ sanity checks |
+| server     | Server code that exposes the gRPC API services externally |
+| service    | Service code that implementes the gRPC API                |
+| shared     | Shared utility code for use throughout the project        |
+| tools      | Project tools like command-line and dev helper programs   |
+| wifi       | Shared Wi-Fi related utility and helper code              |
+
+#### OS Dependent Trees (`linux`, `windows`)
+
+These source trees closely mirror that of the `common` tree and typically define the final host artifact for a particular component, and link corresponding common, OS-independent components.
+
+### Packaging Structure and Composition (`packaging`)
+
+| Directory | Contents                                             |
+| :-------- | :--------------------------------------------------- |
+| deb       | Scripts to create Linux debian-style package `.deb`. |
+| vcpkg     | Scripts to create netremote vcpkg port               |
+
+### Protocol and API Structure and Composition (`protocol`)
+
+TODO
+
+## Coding Guidelines
+
+Where possible, [C++ Standard Library](https://en.cppreference.com/w/cpp/header) primitives should be used for interoperability between common and OS-dependent code. The use of OS-specific primitives and libraries is reserved for scenarios where they are strictly needed (eg. calling an OS/System API), or where the highest possible performance is required and only the OS implementation can provide this.
+
+The coding style is dictated by both [`.clang-format`](https://github.com/microsoft/netremote/blob/develop/.clang-format) and [`.clang-tidy`](https://github.com/microsoft/netremote/blob/develop/.clang-tidy) files at the root of the project. Please configure your editor to format and lint sources accordingly. Above all, ***the coding style should be kept as consistent as possible***. The exact style used is not overly important.
+
+To help keep the code consistent, please follow these general guidelines:
+
+* **DO** use spaces instead of tabs.
+* **DON'T** prefix variable names to describe their type, scope, or visibility.
+* **DO** use `std::filesystem` for storage and UNIX path separators (`/`) where possible.
+* **DO** use `std::format` for string formatting.
+* **DO** use complete words for variable and function names.
+* **DO** use the following table for variable naming:
+
+| Block            | Style                      | Example                                                               |
+| :--------------- | :------------------------- | :-------------------------------------------------------------------- |
+| Types            | PascalCase                 | `struct AccessPoint {};`                                              |
+| Functions        | PascalCase                 | `AccessPoint GetAccessPointById(std::string_view id)`                 |
+| Variables        | camelCase                  | `AccessPoint accessPoint{};`                                          |
+| Parameters       | camelCase                  | `void registerEventCallback(AccessPointEventCallback& eventCallback)` |
+| Namespaces       | Uppercase                  | `namespace Microsoft::Net::Remote`                                    |
+| Public Members   | PascalCase                 | `struct AccessPoint { std::string Id; }`                              |
+| Private Members  | camelCase with `m_` prefix | `class AccessPoint { uint64_t m_sessionId; }`                         |
+| Directory Names  | lowercase                  | `include/microsoft/net/wifi`                                          |
+| File Names       | PascalCase                 | `Ieee80211.hxx`                                                       |
+| `#include` Paths | lowercase                  | `#include <microsoft/net/wifi/Ieee80211.hxx>`                         |
+
+## Development Environment Setup
+
+Pre-requisities:
+
+* C++ 23 Compiler
+* CMake version >= 3.25
+
+### Compiler
+
+Both a compiler and standard C++ library supporting C++23 are required. The C++ reference pages for [C++23 core language features](https://en.cppreference.com/w/cpp/compiler_support#cpp23) and [C++23 library features](https://en.cppreference.com/w/cpp/compiler_support#C.2B.2B23_library_features) provide complete details about current compiler and library support.
+
+### CMake
+
+CMake may be installed in any form, as long as the version meets the minimum. One popular way of installing it on Windows is to use [Chocolately](https://chocolatey.org/install) with `choco install -y cmake`. On Linux, all standard package managers provide a cmake package (eg. `apt-get install -y cmake`, `yum install -y cmake`, etc.).
+
+To bootstrap the build environment, instruct CMake to generate the build files. It is strongly recommended to do this in a directory that is separate from the source; this allows one to easily destroy and recreate the build environment without affecting the checked-out source and changes in progress. Typically, a new directory called `build` at the top-level project tree is used for this purpose:
+
+```Shell
+git clone git@github.com:microsoft/netremote.git
+cd netremote
+cmake -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -Bbuild 
+cmake --build build
+```
+
+#### CMake with Visual Studio Code
+
+Alternatively, Microsoft provides a [CMake Tools](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools) Visual Studio Code extension that automates this process. After installing the extension and cloning the repository in VSCode, hit <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> or <kbd>F1</kbd>, then find the command **CMake: Delete Cache and Reconfigure**. This will generate the build configuration in a `build` folder at the top-level of the source tree. Once done, you can build the `ALL` target (default) with the **CMake: Build** command again (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> or <kbd>F1</kbd>, type cmake, find the command).
+
+In general, you set a build target and variant, then use the **CMake: Build** command to build incrementally. All build targets can be found in the **CMake: Project Outline** activity bar, but a list of them will also be shown when invoking actions that involve targets.
+
+You may need to enable unsupported presets versions. To do this, press **File > Preferences** then search for 'presets' and enable the option **CMake: Allow Unsupported Presets Versions**.
+
+### Docker-based Environment
+
+A Docker image is available that provides a known working Linux development environment with all of the tools necessary pre-installed:
+
+* [abeltrano/netremote-dev](https://hub.docker.com/r/abeltrano/netremote-dev): A container image for development of the project, including hostapd and building modules for the WSL2 kernel.
+
+To use the Docker container image, [install Docker](https://docs.docker.com/get-docker/) on your development machine, then start an interactive instance, which will bring you to a bash shell:
+
+```Shell
+docker run -it abeltrano/netremote-dev
+```
+
+![container shell](./images/docker-run-example.png)
+
+This provides the full development environment but does not sync source code. So instead of using the docker image directly, it is recommended to use a development container described in the [Dev Container](#dev-container) section below.
+
+#### Dev Container
+
+The docker images are also configured for use with [dev containers](https://containers.dev/). Many IDEs have built-in support for development containers, including but not limited to VSCode. This method is the easiest and fastest way to get a working development environment, especially if you're already using VSCode.
+
+##### VSCode
+
+Use of dev containers in VSCode is the recommended and officially supported development environment. To use this, [install Docker](https://docs.docker.com/get-docker/) on your development machine and install the [Dev Containers VSCode extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers). The Dev Containers extension has two (2) primary ways to use it:
+
+1. **[Recommended]** Cloning directly into a named volume in the container.
+
+    Clone the repository with the dev containers command to use a named volume: press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> or <kbd>F1</kbd> and select the **Dev Containers: Clone Repository in Named Container Volume** dev container extension command. A named volume is a persistent filesystem that is mounted in the container and used to store the repository source code. This allows the source code to survive across container stops, removals, and deletions. As part of the command, you will be prompted to select the named volume to use. On first run, no volumes will have been created so select **Create a new volume** and give it any name you want (eg `source`). In subsequent command invocations to clone the repository, the source volume will exist and you can select it from the list.
+
+    ![VSCode Clone in Named Container Volume](./images/vscode-dev-container-setup.gif)
+
+2. Cloning locally and sharing source workspace with the container.
+
+    Clone the repository as normal. With this method, VSCode will detect a dev container specification and prompt you to open it in a container:
+
+    ![VSCode Open In Dev Container Prompt](./images/vscode-dev-container-prompt.png)
+
+    Alternatively, you can open the project in the container at any time by invoking the **Dev Containers: Open Folder in Container** dev container extension. Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> or <kbd>F1</kbd> and select **Reopen in Container**.
+
+    A prompt will ask to select a `devcontainer.json` file:
+
+    ![VSCode Select a devcontainer.json file](./images/vscode-dev-container-prompt-select.png)
+
+    Select **NetRemoteDev-Stateless**, which is configured to mount the workspace directory in a bind mount instead of a volume. The **NetRemoteDev** configuration will not work.
+
+> [!WARNING]
+> A major drawback of this method is that the source tree is mounted in the container using a bind mount, which has extremely poor performance to the point where git operations are essentially unusable. Hence, this method typically requires two (2) VSCode windows: one for the repository on the host where git operations are carried out, and one for the container where the source is modified and built. Therefore, this method is strongly discouraged.
+
+### Development on Linux
+
+As described above, a C++ 23 compiler and CMake are required. So, any distribution satisfying these requirements may be used. For the compiler, g++ or llvm/clang are suitable, however, some care must be taken to obtain a compatible standard library.  Both are both provided by the official ubuntu package repository so can be installed using `apt`. A known, working environment is [ubuntu 23.10 (mantic)](https://releases.ubuntu.com/mantic/) with some additional development packages. Instructions for setting up this environment are provided below:
+
+#### 1. Install Ubuntu 23.10 (mantic)
+
+If development on Windows is desired, ubuntu may be installed in WSL using a rootfs image. To install WSL, on newer versions of Windows 11, use the following command: `wsl --install --no-distribution`. For complete instructions, refer to [https://learn.microsoft.com/en-us/windows/wsl/install](https://learn.microsoft.com/en-us/windows/wsl/install). Then follow these steps to install mantic on WSL:
+
+1. Download the ubuntu 23.10 wsl rootfs archive [https://cloud-images.ubuntu.com/wsl/mantic/current/ubuntu-mantic-wsl-amd64-wsl.rootfs.tar.gz](https://cloud-images.ubuntu.com/wsl/mantic/current/ubuntu-mantic-wsl-amd64-wsl.rootfs.tar.gz).
+
+2. Choose a location to store the WSL ubuntu filesystem image. A good way to keep organized is to use a top-level directory for all wsl filesystem images such as `d:\wsl`, then add a sub-directory for each distribution installed, such as `d:\wsl\mantic`, `d:\wsl\fedora35`, etc. It's also recommended to do this on a non-system drive if one is available for performance reasons.
+
+3. Start an elevated command-prompt, and enter the following series of commands:
+
+    ```Shell
+    mkdir d:\wsl\mantic
+    wsl --import mantic d:\wsl\mantic c:\users\myusername\Downloads\ubuntu-mantic-wsl-amd64-wsl.rootfs.tar.gz
+    wsl -d mantic
+    ```
+
+4. You are now running in a root shell on a fresh ubuntu 23.10 installation. Set up a non-root user to use by default:
+
+    ```bash
+    adduser netremotedev
+    # <accept all defaults by successively hitting 'Enter', and set a password>
+    usermod -G sudo netremotedev
+    # install an editor if you don't like the ones pre-installed (vi and nano are available out of the box)
+    ```
+
+5. Create the file `/etc/wsl.conf` (need sudo), and save the following contents to it:
+
+    ```ini
+    [user]
+    default=netremotedev
+    ```
+
+6. Exit ubuntu:
+
+    ```bash
+    exit
+    ```
+
+7. Shutdown WSL so it can pick up the new default user changes, and re-run ubuntu:
+
+    ```Shell
+    wsl --shutdown
+    wsl -d mantic
+    ```
+
+You should now be logged on as `netremotedev` user.
+
+#### 2. Install Linux Development Dependencies
+
+Execute the following commands in a shell to install all the tools required to compile, lint, and debug the project:
+
+> [!NOTE]
+> The source of truth for installing development dependencies is found in the development environment [`Dockerfile`](https://github.com/microsoft/netremote/blob/develop/.docker/netremote-dev/Dockerfile). The instructions there always supercede the instructions here as the contianer described by the `Dockerfile` is used to build the official release package.
+
+1. Update the package cache and upgrade to latest packages:
+
+    ```bash
+    sudo apt update && sudo apt upgrade
+    ```
+
+2. Install core build tools and dependencies:
+
+    ```bash
+    sudo apt install -y --no-install-recommends build-essential ca-certificates cmake curl dotnet7 git gnupg linux-libc-dev ninja-build pkg-config tar unzip zip
+    ```
+
+3. Install LLVM compiler dependencies:
+
+    ```bash
+    sudo apt install -y --no-install-recommends libllvm-17-ocaml-dev libllvm17 llvm-17 llvm-17-dev llvm-17-doc llvm-17-examples llvm-17-runtime clang-17 clang-tools-17 clang-17-doc libclang-common-17-dev libclang-17-dev libclang1-17 clang-format-17 python3-clang-17 clangd-17 clang-tidy-17 libclang-rt-17-dev libpolly-17-dev libfuzzer-17-dev lldb-17 lld-17 libc++-17-dev libc++abi-17-dev libomp-17-dev libclc-17-dev libunwind-17-dev libmlir-17-dev mlir-17-tools libbolt-17-dev bolt-17 flang-17 libclang-rt-17-dev-wasm32 libclang-rt-17-dev-wasm64 libc++-17-dev-wasm32 libc++abi-17-dev-wasm32 libclang-rt-17-dev-wasm32 libclang-rt-17-dev-wasm64
+    ```
+
+4. Install other development dependencies and helpful tools:
+
+    ```bash
+    sudo apt install -y --no-install-recommends bc bison dwarves flex libelf-dev dos2unix file  iproute2 mtools neofetch rsync ssh sudo emacs gdb kmod nano policycoreutils-python-utils python-is-python3 vim iw
+    ```
+
+5. Install [hostapd](git://w1.fi/hostap.git) development dependencies:
+
+    ```bash
+    sudo apt install -y --no-install-recommends libnl-3-dev libssl-dev libnl-genl-3-dev libnl-3-dev libdbus-c++-dev libnl-route-3-dev flex bison dwarves libelf-dev bc
+    ```
+
+#### 3. Install Docker on Windows (optional)
+
+Download and install docker from [https://docs.docker.com/desktop/install/windows-install](https://docs.docker.com/desktop/install/windows-install) ([amd64](https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe)). During the installation, ensure the `Use WSL 2 instead of Hyper-V (recommended)` box is checked.
+
+#### 4. Configure commit-signing (optional)
+
+1. Install [GNU Privacy Guard (GnuPG)](https://gnupg.org/):
+
+    ```bash
+    sudo apt install -y --no-install-recommends gnupg2
+    ```
+
+2. Follow the common instructions [here](#commit-signing).
+
+### Development on Windows
+
+[Visual Studio 2022](https://visualstudio.microsoft.com/thank-you-downloading-visual-studio/?sku=Enterprise&channel=Release&version=VS2022&source=VSLandingPage&cid=2030&passive=false) generally satisfies the requirements, however, the full integrated development environment (IDE) is not needed. A much leaner alternative for those using other editors such as Visual Studio Code can instead install [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022).
+
+As described above, a C++ 23 compiler and CMake are required. A known, minimal working environment is using Visual Studio 2022 Build Tools which provides all of the necessary development requirements. Note that the build tools do not provide the Visual Studio IDE, so if this is desired, the Visual Studio product of choice may be installed instead. Instructions for setting up this environment are provided below:
+
+#### 1. Install the build tools
+
+Download the latest version of [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022) or [the full Visual Studio IDE](https://visualstudio.microsoft.com/) and run the installer. Select the following 'Workloads':
+
+* ASP.NET and web development
+* Desktop development with C++
+* .NET desktop development
+* Windows Universal Platform development
+
+Select the 'Individual Components' tab at the top, and select the following required components:
+
+* C++ CMake tools for Windows
+* MSVC v143 - VS 2022 C++ x64/x86 build tools (Latest)
+* MSVC v143 - VS 2022 C++ x64/x86 Spectre-mitigated libs (Latest)
+* Windows 11 SDK (10.0.22621.0)
+* .NET 7.0 Runtime
+
+Additionally if you are using the Visual Studio 2022 Build Tools install the followng under 'Individual Components'
+
+* C++ Build Tools core features
+* C++ core features
+
+The following components are optional, but strongly recommended for a more complete development experience:
+
+* C++ AddressSanitizer
+* C++ Clang Compiler for Windows (15.0.1)
+* C++ Clang-cl for v143 build tools (x64/x86)
+
+Once installed, the project can be built using CMake as described [here](#cmake).
+
+#### 2. Configure git Commit signing (optional)
+
+Prior to following the generic instructions for configuring a git signing key [here](/README.md#commit-signing), the gpg tools must be installed:
+
+1. Download the latest version of gpg4win from [https://www.gpg4win.org/](https://www.gpg4win.org/).
+2. Run the installer, deselect all optional components, leaving only `GnuPG` selected. Accept all other defaults and complete the installation. 
+3. Configure git with the location of the Windows gpg tools:
+
+    ```Shell
+    git config --global gpg.program "C:\Program Files (x86)\GnuPG\bin\gpg.exe"
+    ```
+
+4. Follow the common instructions [here](#commit-signing).
+
+### Commit Signing
+
+While not required, it is strongly recommended to configure git with a [GNU Privacy Guard (GPG)](https://gnupg.org/) signing key. This allows GitHub to verify commits were pushed by a specific user and will show a green `Verified` status beside each verified commit. Follow these steps to configure a signing key for commit verification:
+
+1. Install the gpg tools for the target operating system ([Linux](#4-configure-commit-signing-optional), [Windows](#2-configure-git-commit-signing-optional)).
+2. [Generate a gpg key](https://docs.github.com/en/authentication/managing-commit-signature-verification/generating-a-new-gpg-key)
+3. [Add the gpg key to your github account](https://docs.github.com/en/authentication/managing-commit-signature-verification/adding-a-gpg-key-to-your-github-account)
+4. [Configure git to use the gpg key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key). This link will also tell you how to use gpg signing with an ssh key. Additionally, if you wish tell git to use a type any type of signing by default, be it gpg, ssh or X.509, you need to run the following command ```git config --global commit.gpgsign true```
+
+### CMakeLists.txt Template
+
+TODO: make one from existing files
