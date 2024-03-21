@@ -23,7 +23,7 @@ The component control architecture includes software components that adapt the A
 
 ### Data Streaming
 
-The data streaming architecture includes software components that rely directly on gRPCs [client](https://grpc.io/docs/what-is-grpc/core-concepts/#client-streaming-rpc), [server](https://grpc.io/docs/what-is-grpc/core-concepts/#server-streaming-rpc), and [bidriectional](https://grpc.io/docs/what-is-grpc/core-concepts/#bidirectional-streaming-rpc) streaming capabilities. Hence, the architectural concepts are built directly into the API encoding and no adaption or platform-specific consideration is necessary. See the [DataStreamingService API documentation](./API.md#data-streaming-service-netremotedatastreaming-api) for additional details.
+The data streaming architecture includes software components that rely directly on gRPCs [client](https://grpc.io/docs/what-is-grpc/core-concepts/#client-streaming-rpc), [server](https://grpc.io/docs/what-is-grpc/core-concepts/#server-streaming-rpc), and [bidriectional](https://grpc.io/docs/what-is-grpc/core-concepts/#bidirectional-streaming-rpc) streaming capabilities. Hence, the architectural concepts are built directly into the API encoding and no adaption or platform-specific consideration is necessary. See the [DataStreamingService API documentation](/API#data-streaming-service-netremotedatastreaming-api) for additional details.
 
 ## Application Programming Interface (API)
 
@@ -31,9 +31,9 @@ To meet the cross-platform interoperability requirement, the API data structures
 
 | Service Name      | Description                                       | Documentation                                                                        | Source                                                                                                                                         |
 | :-----------------| :------------------------------------------------ | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| Component Control | APIs for network component control                | [NetRemote](./API.md#component-control-service-netremote-api)                        | [NetRemoteService.proto](https://github.com/microsoft/netremote/blob/develop/protocol/protos/NetRemoteService.proto)                           |
-| Data Streaming    | APIs for data streaming between client and server | [NetRemoteDataStreaming](./API.md#data-streaming-service-netremotedatastreaming-api) | [NetRemoteDataStreamingService.proto](https://github.com/microsoft/netremote/blob/develop/protocol/protos/NetRemoteDataStreamingService.proto) |
+| Component Control | APIs for network component control                | [NetRemote](./API#component-control-service-netremote-api)                        | [NetRemoteService.proto](https://github.com/microsoft/netremote/blob/develop/protocol/protos/NetRemoteService.proto)                           |
+| Data Streaming    | APIs for data streaming between client and server | [NetRemoteDataStreaming](./API#data-streaming-service-netremotedatastreaming-api) | [NetRemoteDataStreamingService.proto](https://github.com/microsoft/netremote/blob/develop/protocol/protos/NetRemoteDataStreamingService.proto) |
 
 ¹: These services may be combined into a single gRPC service in the future.
 
-See the [API](./API.md) page for complete details.
+See the [API](API) page for complete details.
