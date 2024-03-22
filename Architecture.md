@@ -17,6 +17,20 @@ The following diagram depicts the overall architecture:
 
 ![NetRemote Overall Architecture](./images/NetRemote-Architecture-Overall.png)
 
+### Linux
+
+On Linux, the host access point daemon ([hostapd](git://w1.fi/hostap.git)) is used to implement most of the Wi-Fi related functionality of the APIs. hostapd is a userspace daemon that enables regular Wi-Fi chipsets to be configured via software as access points (SoftAPs). A layer is implemented to adapt the nuetral type system of the upper layers to hostapd-specific types and concepts.
+
+![NetRemote Linux Architecture](./images/NetRemote-Architecture-Linux.png)
+
+### Android
+
+On Android, the architecture will closely match that of Linux as hostapd supports the platform.
+
+### Windows
+
+On Windows, the architecture has yet to be devised but will likely closely match that of the Linux architecture in concept.
+
 ### Component Control
 
 The component control architecture includes software components that adapt the APIs with "connectors" that implement the required functionality. In the case of Wi-Fi component control of access points, connectors are provided for both software-based access points (SoftAPs) and physical APs attached to the system.
