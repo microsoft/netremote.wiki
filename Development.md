@@ -1,25 +1,24 @@
 # NetRemote Development
 
-The project is structured to allow primary development on both Linux and Windows. Hence, [CMake](https://cmake.org/) is used as the build system generator. The source tree is organized into OS-dependent and OS-indepdenent sub-trees. See the [project structure and composition](#project-structure-and-composition) section below for complete details.
+The project is structured to allow primary development on multiple platforms/OSes. Hence, [CMake](https://cmake.org/) is used as the build system generator. The source tree is organized into OS-dependent and OS-independent sub-trees. See the [project structure and composition](#project-structure-and-composition) section below for complete details.
 
 Project dependencies are managed by [vcpkg](https://vcpkg.io/) using manifest mode and listed in the project vcpkg manifest file [vcpkg.json](https://github.com/microsoft/netremote/blob/develop/vcpkg.json). ALl dependencies must be resolved using vcpkg such that the project can be (easily) used in the Windows build system.
 
-## Project Data Structure Layering Conventions
-
-TODO
-
 ## Project Structure and Composition
 
-TODO
+To support maximal testability and code re-use across all supported platforms, each major software component is divided into two (2) main parts, the _core_, os independent/common part, and the _detail_, os dependent/specific part. The core part includes the interface, logic, and flow-control and must not be aware of any operating system or platform specific dependencies. The detail part includes the implementation details which are necessarily aware of and make use of operating system or platform specific dependencies.
 
-* code in the `common` tree should contain primary logic collected into static libraries
-  * most functionality should go here
-* os-specific code provides final-link targets such as binaries (`*.exe`) and/or shared object libraries (`*.so`, `*.dll`) which link the static libraries produced by the `common` tree.
+From a code composition point of view, OS-independent parts are collected into static libraries. OS-dependent parts are collected into final link-targets such as binaries (`.exe`) and shared object libraries (`.so`, `.dll`) and link to the OS-independent static libraries. In this way, code duplication is kept to a bare minimum. To achive this, all OS-independent code should be placed in the [`src/common`](https://github.com/microsoft/netremote/tree/develop/src/common) project tree, and all OS-dependent code should be placed in a separate project tree under `src` with the corresponding OS name, for example, [`src/linux`](https://github.com/microsoft/netremote/tree/develop/src/linux) and [`src/windows`](https://github.com/microsoft/netremote/tree/develop/src/windows).
 
-A CMake target naming convention is used where the common/shared static library is named with the component name, and the corresponding OS-specific targets are named with the component name suffixed with the OS name, seaprated by a dash. Eg.
+The below diagram shows an example of the `netremote-server` component composition:
+
+![NetRemote Component Composition](./images/NetRemote-Component-Composition.png)
+
+A CMake target naming convention for major components is used where the OS-independent static library is named with the component name, and the corresponding OS-dependent targets are named with the component name suffixed with the OS name, separated by a dash. Eg.
 
 ```bash
-CMake target name = <component-name>-<os-name>
+CMake OS-indepdendent static library target name = <component-name>
+CMake OS-dependent binary/shared library target name = <component-name>-<os-name>
 ```
 
 For example, for the component that produces the gRPC server executable, the following CMake targets are defined:
@@ -30,28 +29,30 @@ For example, for the component that produces the gRPC server executable, the fol
 | netremote-server-linux   | executable        | [src/common/linux](https://github.com/microsoft/netremote/blob/c5e565b52e1195854c6edfe1222bc9769d147bbb/src/linux/server/CMakeLists.txt#L2)   |
 | netremote-server-windows | executable        | [src/windows/server](https://github.com/microsoft/netremote/blob/develop/src/windows/server/CMakeLists.txt#L2)                                |
 
+CMake's [`OUTPUT_NAME`](https://cmake.org/cmake/help/latest/prop_tgt/OUTPUT_NAME.html) function is used to remove the OS-suffix from the final produced artifact name. So in the example above, the executable binary produced by the `netremote-server-linux` CMake target is `netremote-server` instead of `netremote-server-linux`.
+
 ### `root`
 
-| Directory     | Purpose              | Contents                                               |
-| :---------    | :--------------------| :----------------------------------------------------- |
-| .devcontainer | Build Infrastructure | Development container collateral                       |
-| .docker       | Build Infrastructure | Docker-based development resources                     |
-| .github       | Build Infrastructure | GitHub resources (actions, templates, workflows)       |
-| cmake         | Build Infrastructure | Custom CMake build scripts                             |
-| doc           | Documentation        | Documentation and resources                            |
-| packaging     | Packaging            | Packaging scripts and tooling (eg. `.deb` creation)    |
-| protocol      | API, Protocol        | API definitions and client bindings                    |  
-| src           | Source Code          | Source sub-directories                                 |
-| tests         | Source Code          | Source code for tests                                  |
-| vcpkg         | Source Code          | git sub-module for vcpkg dependency management         |
+| Directory                                                        | Purpose              | Contents                                               |
+| :--------------------------------------------------------------- | :--------------------| :----------------------------------------------------- |
+| .devcontainer                                                    | Build Infrastructure | Development container collateral                       |
+| .docker                                                          | Build Infrastructure | Docker-based development resources                     |
+| .github                                                          | Build Infrastructure | GitHub resources (actions, templates, workflows)       |
+| cmake                                                            | Build Infrastructure | Custom CMake build scripts                             |
+| doc                                                              | Documentation        | Documentation and resources                            |
+| [packaging](#packaging-structure-and-composition-packaging)      | Packaging            | Packaging scripts and tooling (eg. `.deb` creation)    |
+| [protocol](#protocol-and-api-structure-and-composition-protocol) | API, Protocol        | API definitions and client bindings                    |  
+| [src](#source-code-structure-and-composition-src)                | Source Code          | Source sub-directories                                 |
+| tests                                                            | Source Code          | Source code for tests                                  |
+| vcpkg                                                            | Source Code          | git sub-module for vcpkg dependency management         |
 
 ### Source Code Structure and Composition (`src`)
 
-| Directory  | | Contents                             |
-| :--------- | :------------------------------------- |
-| common     | Source that is common to all platforms |
-| linux      | Source that is specific to Linux       |
-| windows    | Source that is specific to Windows     |
+| Directory         | Contents                               |
+| :---------------- | :------------------------------------- |
+| [common](#common) | Source that is common to all platforms |
+| linux             | Source that is specific to Linux       |
+| windows           | Source that is specific to Windows     |
 
 #### `common`
 
@@ -59,19 +60,19 @@ The components in this tree typically define the majority of the core logic need
 
 For example, the [`server`](https://github.com/microsoft/netremote/blob/develop/src/common/server/CMakeLists.txt) component here defines a static library target `netremote-server` which is then listed as a link library via CMake [`target_link_libraries`](https://cmake.org/cmake/help/latest/command/target_link_libraries.html) of its corresponding Linux component which defines the executable target via CMake [`add_executable()`](https://cmake.org/cmake/help/latest/command/add_executable.html) under [`src/linux/server`](https://github.com/microsoft/netremote/blob/develop/src/linux/server/CMakeLists.txt).
 
-| Directory  | Contents                                                  |
-| :--------- | :-------------------------------------------------------- |
-| client     | Client/consumer related code.                             |
-| dotnet     | Microsoft .NET projects, mostly for non-C++ sanity checks |
-| server     | Server code that exposes the gRPC API services externally |
-| service    | Service code that implementes the gRPC API                |
-| shared     | Shared utility code for use throughout the project        |
-| tools      | Project tools like command-line and dev helper programs   |
-| wifi       | Shared Wi-Fi related utility and helper code              |
+| Directory | Contents                                                  |
+| :-------- | :-------------------------------------------------------- |
+| client    | Client/consumer related code.                             |
+| dotnet    | Microsoft .NET projects, mostly for non-C++ sanity checks |
+| server    | Server code that exposes the gRPC API services externally |
+| service   | Service code that implementes the gRPC API                |
+| shared    | Shared utility code for use throughout the project        |
+| tools     | Project tools like command-line and dev helper programs   |
+| wifi      | Shared Wi-Fi related utility and helper code              |
 
 #### OS Dependent Trees (`linux`, `windows`)
 
-These source trees closely mirror that of the `common` tree and typically define the final host artifact for a particular component, and link corresponding common, OS-independent components.
+These source trees closely mirror that of the `common` tree and typically define the final output artifact for a particular component, and link corresponding common, OS-independent components.
 
 ### Packaging Structure and Composition (`packaging`)
 
@@ -82,22 +83,25 @@ These source trees closely mirror that of the `common` tree and typically define
 
 ### Protocol and API Structure and Composition (`protocol`)
 
-TODO
+| Directory | Contents                                                           |
+| :-------- | :----------------------------------------------------------------- |
+| protos    | Protocol buffer definitions for the API (`.proto`)                 |
+| include   | Headers defining common protocol properties such as ip, port, etc. |
 
 ## Coding Guidelines
 
 Where possible, [C++ Standard Library](https://en.cppreference.com/w/cpp/header) primitives should be used for interoperability between common and OS-dependent code. The use of OS-specific primitives and libraries is reserved for scenarios where they are strictly needed (eg. calling an OS/System API), or where the highest possible performance is required and only the OS implementation can provide this.
 
-The coding style is dictated by both [`.clang-format`](https://github.com/microsoft/netremote/blob/develop/.clang-format) and [`.clang-tidy`](https://github.com/microsoft/netremote/blob/develop/.clang-tidy) files at the root of the project. Please configure your editor to format and lint sources accordingly. Above all, ***the coding style should be kept as consistent as possible***. The exact style used is not overly important.
+The coding style is dictated by both [`.clang-format`](https://github.com/microsoft/netremote/blob/develop/.clang-format) and [`.clang-tidy`](https://github.com/microsoft/netremote/blob/develop/.clang-tidy) files at the root of the project. Please configure your editor to format and lint sources accordingly. Above all, __the coding style should be kept as consistent as possible__. The exact style used is not overly important.
 
 To help keep the code consistent, please follow these general guidelines:
 
-* **DO** use spaces instead of tabs.
-* **DON'T** prefix variable names to describe their type, scope, or visibility.
-* **DO** use `std::filesystem` for storage and UNIX path separators (`/`) where possible.
-* **DO** use `std::format` for string formatting.
-* **DO** use complete words for variable and function names.
-* **DO** use the following table for variable naming:
+* __DO__ use spaces instead of tabs.
+* __DON'T__ prefix variable names to describe their type, scope, or visibility.
+* __DO__ use `std::filesystem` for storage and UNIX path separators (`/`) where possible.
+* __DO__ use `std::format` for string formatting.
+* __DO__ use complete words for variable and function names.
+* __DO__ use the following table for variable naming:
 
 | Block            | Style                      | Example                                                               |
 | :--------------- | :------------------------- | :-------------------------------------------------------------------- |

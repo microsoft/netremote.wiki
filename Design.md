@@ -1,6 +1,6 @@
 # NetRemote Design and Implementation
 
-The architectuthree (re has 3) logical component layers: the controller (client), the controlee (server), and the API linking them. The API type system is fixed as protocol buffers, which work well to enable cross-platform interoperability between controller and controlee, however, do not offer much functionality beyond data interchange. Hence the use of NetRemote API protobuf types are strictly limited to marshaling data between the client and server and adapted to a shared, neutral type system at the earliest possible opportunity within the API implementation. The business logic for the APIs is implemented in a core library using the neurtal type system that the API layer consumes and adapts to its needs.
+The architecture has 3 logical component layers: the controller (client), the controlee (server), and the API linking them. The API type system is fixed as protocol buffers, which work well to enable cross-platform interoperability between controller and controlee, however, do not offer much functionality beyond data interchange. Hence the use of NetRemote API protobuf types are strictly limited to marshaling data between the client and server and adapted to a shared, neutral type system at the earliest possible opportunity within the API implementation. The business logic for the APIs is implemented in a core library using the neurtal type system that the API layer consumes and adapts to its needs.
 
 ## Wi-Fi Implementation
 
