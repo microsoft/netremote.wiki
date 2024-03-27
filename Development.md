@@ -2,7 +2,7 @@
 
 The project is structured to allow primary development on multiple platforms/OSes. Hence, [CMake](https://cmake.org/) is used as the build system generator. The source tree is organized into OS-dependent and OS-independent sub-trees. See the [project structure and composition](#project-structure-and-composition) section below for complete details.
 
-Project dependencies are managed by [vcpkg](https://vcpkg.io/) using manifest mode and listed in the project vcpkg manifest file [vcpkg.json](https://github.com/microsoft/netremote/blob/develop/vcpkg.json). ALl dependencies must be resolved using vcpkg such that the project can be (easily) used in the Windows build system.
+Project dependencies are managed by [vcpkg](https://vcpkg.io/) using manifest mode and listed in the project vcpkg manifest file [vcpkg.json](https://github.com/microsoft/netremote/blob/develop/vcpkg.json). All dependencies must be resolved using vcpkg such that the project can be (easily) used in the Windows build system.
 
 ## Project Structure and Composition
 
@@ -30,6 +30,8 @@ For example, for the component that produces the gRPC server executable, the fol
 | netremote-server-windows | executable        | [src/windows/server](https://github.com/microsoft/netremote/blob/develop/src/windows/server/CMakeLists.txt#L2)                                |
 
 CMake's [`OUTPUT_NAME`](https://cmake.org/cmake/help/latest/prop_tgt/OUTPUT_NAME.html) function is used to remove the OS-suffix from the final produced artifact name. So in the example above, the executable binary produced by the `netremote-server-linux` CMake target is `netremote-server` instead of `netremote-server-linux`.
+
+## Project Tree Structure
 
 ### `root`
 

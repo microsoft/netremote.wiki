@@ -11,7 +11,7 @@ The following design goals and requirements were used as guiding principles:
 
 ## Architecture
 
-A client-server model is used as the basis of the architecture. The server or _controlee_ device, either a local or remote host, exposes an API to control and communicate with the network components attached to it. The API exposes two main services: one for network component control and one for network data streaming. The client or _controller_ device discovers controlee devices using multicast DNS (mDNS) and invokes the APIs to interact with the network components on the controlee system. The controlee system implements the API abstraction, providing adaption to/from native data structures and APIs.
+A client-server model is used as the basis of the architecture. The server or _controlee_ device, either a local or remote host, exposes an API to control and communicate with the network components attached to it. The API exposes two main services: one for network component control and one for network data streaming. The client or _controller_ device discovers controlee devices using multicast DNS (mDNS) and invokes the APIs to interact with the network components on the controlee system. The controlee system implements the API abstraction, providing adaption between neutral and API data structures.
 
 The following diagram depicts the overall architecture:
 
