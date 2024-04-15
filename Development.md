@@ -276,7 +276,7 @@ As described above, a C++ 23 compiler and CMake are required. So, any distributi
     4. Install other development dependencies and helpful tools:
 
         ```bash
-        sudo apt install -y --no-install-recommends bc bison dwarves flex libelf-dev dos2unix file  iproute2 mtools neofetch rsync ssh sudo emacs gdb kmod nano policycoreutils-python-utils python-is-python3 vim iw
+        sudo apt install -y --no-install-recommends bc bison dwarves flex libelf-dev dos2unix file  iproute2 mtools neofetch rsync ssh sudo emacs gdb kmod nano policycoreutils-python-utils python-is-python3 vim iw debconf-utils
         ```
 
     5. Install [hostapd](git://w1.fi/hostap.git) development dependencies:
